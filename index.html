@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nopri Store Payment</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+    
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f0f9ff;
+            background-image: radial-gradient(#bae6fd 2px, transparent 2px);
+            background-size: 30px 30px;
+            color: #1e3a8a;
+            overflow-x: hidden;
+            perspective: 1200px;
+        }
+
+        #loading-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100vh;
+            background: linear-gradient(135deg, #bae6fd, #7dd3fc);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.8s ease, transform 0.8s ease;
+            perspective: 1000px;
+        }
+
+        #loading-screen.fade-out {
+            opacity: 0;
+            transform: scale(1.5) translateZ(100px);
+            pointer-events: none;
+        }
+
+        .cube-wrapper {
+            width: 100px; height: 100px;
+            transform-style: preserve-3d;
+            animation: rotateCube 3s infinite linear;
+            margin-bottom: 30px;
+        }
+
+        .cube-face {
+            position: absolute;
+            width: 100px; height: 100px;
+            background: rgba(255, 255, 255, 0.8);
+            border: 3px solid #fff;
+            border-radius: 20px;
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2.5rem;
+            backface-visibility: visible;
+        }
+
+        .cube-face:nth-child(1) { transform: translateZ(50px); }
+        .cube-face:nth-child(2) { transform: rotateY(180deg) translateZ(50px); }
+        .cube-face:nth-child(3) { transform: rotateY(90deg) translateZ(50px); }
+        .cube-face:nth-child(4) { transform: rotateY(-90deg) translateZ(50px); }
+        .cube-face:nth-child(5) { transform: rotateX(90deg) translateZ(50px); }
+        .cube-face:nth-child(6) { transform: rotateX(-90deg) translateZ(50px); }
+
+        @keyframes rotateCube {
+            0% { transform: rotateX(0deg) rotateY(0deg); }
+            100% { transform: rotateX(360deg) rotateY(360deg); }
+        }
+
+        .loading-text {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.5rem;
+            color: #fff;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.7; }
+        }
+
+        #main-content {
+            opacity: 0;
+            transition: opacity 1s ease;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        #main-content.show {
+            opacity: 1;
+        }
+
+        header {
+            text-align: center;
+            background: #fff;
+            padding: 30px;
+            border-radius: 25px;
+            box-shadow: 0 10px 0 #bae6fd, 0 15px 30px rgba(59, 130, 246, 0.15);
+            border: 3px solid #e0f2fe;
+            margin-bottom: 30px;
+            transform: translateZ(20px);
+        }
+
+        header h1 {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 2rem;
+            color: #1d4ed8;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            color: #475569;
+            line-height: 1.6;
+            font-size: 0.95rem;
+        }
+
+        /* --- TOMBOL AESTETIK --- */
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .aesthetic-btn {
+            background: #fff;
+            border: 3px solid #bae6fd;
+            border-radius: 20px;
+            padding: 18px 25px;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #1e40af;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 6px 0 #93c5fd;
+            transition: all 0.2s ease;
+            text-align: left;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .aesthetic-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 9px 0 #60a5fa;
+            background: #f0f9ff;
+        }
+
+        .aesthetic-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #93c5fd;
+        }
+
+        .aesthetic-btn .icon {
+            font-size: 1.5rem;
+            margin-right: 15px;
+        }
+
+        .aesthetic-btn .arrow {
+            transition: transform 0.3s ease;
+            font-size: 1.2rem;
+            color: #3b82f6;
+        }
+
+        .aesthetic-btn.active .arrow {
+            transform: rotate(180deg);
+        }
+
+        .panel-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.5s ease, margin 0.5s ease;
+            opacity: 0;
+            background: #fff;
+            border-radius: 20px;
+            border: 3px dashed #bae6fd;
+            margin-top: 0;
+        }
+
+        .panel-content.open {
+            max-height: 1000px; /* Cukup tinggi buat nampung konten */
+            opacity: 1;
+            margin-top: 15px;
+            margin-bottom: 15px;
+            padding: 25px;
+            box-shadow: inset 0 0 20px rgba(186, 230, 253, 0.3);
+        }
+
+        .panel-content h3 {
+            font-family: 'Fredoka', sans-serif;
+            color: #1d4ed8;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+        }
+
+        .panel-content p {
+            color: #475569;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+
+        .qr-image {
+            display: block;
+            width: 100%;
+            max-width: 300px;
+            margin: 20px auto;
+            border-radius: 20px;
+            border: 4px solid #bae6fd;
+            box-shadow: 0 10px 20px rgba(59, 130, 246, 0.2);
+            transition: transform 0.3s ease;
+        }
+
+        .qr-image:hover {
+            transform: scale(1.05) rotate(2deg);
+        }
+
+        .data-row {
+            display: flex;
+            justify-content: space-between;
+            background: #f0f9ff;
+            padding: 12px 20px;
+            border-radius: 15px;
+            margin-bottom: 8px;
+            border: 2px solid #e0f2fe;
+            font-weight: 500;
+            color: #1e3a8a;
+        }
+
+        .data-row span:last-child {
+            font-weight: 600;
+            color: #2563eb;
+        }
+
+        .footer-section {
+            text-align: center;
+            background: #fff;
+            padding: 30px;
+            border-radius: 25px;
+            box-shadow: 0 10px 0 #bae6fd, 0 15px 30px rgba(59, 130, 246, 0.15);
+            border: 3px solid #e0f2fe;
+            margin-top: 30px;
+        }
+
+        .footer-section p {
+            color: #475569;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+
+        .link-btn {
+            display: inline-block;
+            background: #3b82f6;
+            color: #fff;
+            text-decoration: none;
+            padding: 15px 30px;
+            border-radius: 20px;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 600;
+            font-size: 1.1rem;
+            box-shadow: 0 6px 0 #1d4ed8;
+            transition: all 0.2s ease;
+            margin-bottom: 20px;
+        }
+
+        .link-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 9px 0 #1d4ed8;
+        }
+
+        .link-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #1d4ed8;
+        }
+
+        .channel-links {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .channel-links a {
+            color: #3b82f6;
+            text-decoration: none;
+            background: #e0f2fe;
+            padding: 10px 20px;
+            border-radius: 15px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+
+        .channel-links a:hover {
+            background: #bae6fd;
+            border-color: #7dd3fc;
+            transform: translateY(-2px);
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            header h1 { font-size: 1.6rem; }
+            .data-row { flex-direction: column; gap: 5px; align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ANIMASI LOADING 3D -->
+    <div id="loading-screen">
+        <div class="cube-wrapper">
+            <div class="cube-face">💳</div>
+            <div class="cube-face">💰</div>
+            <div class="cube-face">🏦</div>
+            <div class="cube-face">📱</div>
+            <div class="cube-face">💸</div>
+            <div class="cube-face">🛍️</div>
+        </div>
+        <div class="loading-text">Menyiapkan Halaman Pembayaran...</div>
+    </div>
+
+    <!-- KONTEN UTAMA -->
+    <div id="main-content">
+        
+        <header>
+            <h1>✨ Nopri Store Payment ✨</h1>
+            <p>Halo Selamat Datang Di Nopri Store Payment. Silakan yang mau melakukan pembayaran, Scan QRIS atau Transfer E-Wallet / Bank. Terima kasih! 💕</p>
+        </header>
+
+        <!-- TOMBOL QRIS -->
+        <div class="btn-group">
+            <button class="aesthetic-btn" onclick="togglePanel('panel-qris', this)">
+                <div style="display:flex; align-items:center;">
+                    <span class="icon">📸</span> Klik Di Bawah Untuk QRIS
+                </div>
+                <span class="arrow">▼</span>
+            </button>
+            <div id="panel-qris" class="panel-content">
+                <h3>Scan QRIS Di Bawah</h3>
+                <p>Jika sudah melakukan pembayaran, silakan kirim bukti transfer ke Telegram Nopri.</p>
+                <img src="https://ganga--link--ghhzdp9sv8hk.code.run/i/8ipftvl5.jpg" alt="QRIS Nopri Store" class="qr-image">
+            </div>
+        </div>
+
+        <!-- TOMBOL E-WALLET -->
+        <div class="btn-group">
+            <button class="aesthetic-btn" onclick="togglePanel('panel-ewallet', this)">
+                <div style="display:flex; align-items:center;">
+                    <span class="icon">📱</span> Klik Di Bawah Untuk E-Wallet
+                </div>
+                <span class="arrow">▼</span>
+            </button>
+            <div id="panel-ewallet" class="panel-content">
+                <h3>Transfer E-Wallet</h3>
+                <div class="data-row">
+                    <span>DANA</span> <span>082254288046</span>
+                </div>
+                <div class="data-row">
+                    <span>GOPAY</span> <span>085218767243</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- FOOTER & KIRIM BUKTI -->
+        <div class="footer-section">
+            <p>Jika sudah melakukan transaksi, jangan lupa untuk mengirimkan bukti ke Nopri yah! 😊</p>
+            <a href="https://t.me/noprinotdev2" target="_blank" class="link-btn">📤 Klik Link Ini Untuk Mengirim Bukti</a>
+            
+            <div class="channel-links">
+                <a href="https://t.me/alltestinopriganzz" target="_blank">📢 Channel Testimoni</a>
+                <a href="https://t.me/aboutnopri" target="_blank">ℹ️ Channel Informasi</a>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+
+        window.addEventListener('load', () => {
+            const loadingScreen = document.getElementById('loading-screen');
+            const mainContent = document.getElementById('main-content');
+            
+            setTimeout(() => {
+                loadingScreen.classList.add('fade-out');
+                mainContent.classList.add('show');
+                
+                // Hapus dari DOM setelah animasi selesai
+                setTimeout(() => {
+                    loadingScreen.style.display = 'none';
+                }, 800);
+            }, 3000);
+        });
+
+        function togglePanel(panelId, btnElement) {
+            const panel = document.getElementById(panelId);
+            const isOpen = panel.classList.contains('open');
+
+            document.querySelectorAll('.panel-content').forEach(p => p.classList.remove('open'));
+            document.querySelectorAll('.aesthetic-btn').forEach(b => b.classList.remove('active'));
+
+            if (!isOpen) {
+                panel.classList.add('open');
+                btnElement.classList.add('active');
+            }
+        }
+    </script>
+</body>
+</html>
